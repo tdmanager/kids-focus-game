@@ -81,6 +81,56 @@ body {
   font-family: var(--font-body);
   line-height: 1.6;
   min-height: 100vh;
+  transition: background-color 0.35s ease, color 0.25s ease;
+}
+
+/* ==========================================================
+   7-9岁进阶版 · 独立晴空青蓝探索主题皮肤
+   ========================================================== */
+body[data-age-theme="7-9"] {
+  --bg-canvas: #f1f5f9;
+  --surface: #f8fafc;
+  --surface-lowest: #ffffff;
+  --surface-container: #e8eff5;
+  --surface-container-high: #dde7f0;
+  --surface-container-highest: #d2dfec;
+  --primary: #285980;
+  --primary-container: #3e729c;
+  --primary-fixed: #cde5ff;
+  --primary-fixed-dim: #9ec9f2;
+  --on-primary-fixed-variant: #154266;
+  --outline-soft: #d5e0ea;
+}
+
+body[data-age-theme="7-9"] .site-header {
+  background: rgba(241, 245, 249, 0.94);
+}
+
+body[data-age-theme="7-9"] .hero-card {
+  background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 58%, rgba(205, 229, 255, 0.45) 100%);
+  box-shadow: 0 4px 0 0 rgba(203, 217, 232, 0.85), 0 10px 26px -8px rgba(40, 89, 128, 0.08);
+}
+
+body[data-age-theme="7-9"] .montessori-tile {
+  box-shadow: 0 4px 0 0 rgba(206, 219, 232, 0.85), 0 8px 20px -6px rgba(40, 89, 128, 0.06);
+}
+
+body[data-age-theme="7-9"] .montessori-tile-hover:hover {
+  box-shadow: 0 6px 0 0 rgba(188, 208, 228, 0.9), 0 12px 24px -6px rgba(40, 89, 128, 0.12);
+}
+
+body[data-age-theme="7-9"] .tactile-btn-primary {
+  box-shadow: 0 3px 0 0 rgba(21, 66, 102, 0.35);
+}
+
+body[data-age-theme="7-9"] .station-card.done {
+  background: #f0f7fd;
+}
+
+body[data-age-theme="7-9"] .schulte-cell.done {
+  background: #dfecf7;
+  color: #7b9bb6;
+  border-color: #c2daf0;
 }
 
 button {
@@ -879,12 +929,64 @@ input {
 
 .schulte-grid {
   display: grid;
-  gap: 10px;
-  max-width: 440px;
+  gap: 11px;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.schulte-stage-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 472px;
   margin: 0 auto;
 }
 
+.schulte-center-dot {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(208, 92, 72, 0.72);
+  box-shadow: 0 0 0 6px rgba(208, 92, 72, 0.18);
+  z-index: 5;
+}
+
+.schulte-hud {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  background: var(--surface-lowest);
+  border: 1px solid var(--outline-soft);
+  border-radius: 20px;
+  padding: 12px 18px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 8px rgba(40, 53, 46, 0.04);
+}
+
+.schulte-target-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
 .schulte-cell {
+  position: relative;
   aspect-ratio: 1;
   border-radius: 18px;
   font-family: var(--font-display);
@@ -899,6 +1001,111 @@ input {
   box-shadow: 0 3px 0 0 rgba(215, 212, 202, 0.85);
   transition: transform 0.1s ease, background 0.15s ease;
   user-select: none;
+}
+
+.schulte-cell-check {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  opacity: 0.7;
+}
+
+.schulte-cell.wrong-shake {
+  animation: gentleShake 0.28s ease;
+  border-color: var(--gentle-warn-border);
+  background: var(--gentle-warn-bg);
+}
+
+@keyframes gentleShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.modal-card-immersive {
+  max-width: 760px;
+  background: var(--surface);
+}
+
+.modal-card-immersive.fullscreen-mode {
+  max-width: 100%;
+  min-height: 100vh;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* ==========================================================
+   Upgraded Growth Archive Visualizations
+   ========================================================== */
+.leaf-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.leaf-day {
+  padding: 10px 6px;
+  border-radius: 16px;
+  border: 1px solid var(--outline-soft);
+  background: var(--bg-canvas);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.leaf-day.has-activity {
+  background: rgba(188, 238, 207, 0.32);
+  border-color: var(--primary-fixed-dim);
+}
+
+.leaf-day.is-today {
+  border-width: 2px;
+  border-color: var(--primary);
+}
+
+.dim-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dim-bar-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-container-highest);
+  overflow: hidden;
+}
+
+.dim-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.45s ease;
+}
+
+.log-feed-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--outline-soft);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+  .schulte-hud {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
 }
 
 .schulte-cell:active:not(.done) {

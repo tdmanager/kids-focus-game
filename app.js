@@ -608,6 +608,9 @@
       phase: 'intro', // intro | playing | result
       difficulty: 1,
       schulteVariant: isYoung ? 'animal' : 'number',
+      schulteCenterDot: !isYoung,
+      schulteWrongIdx: -1,
+      fullscreen: false,
       audioMode: 'command',
       startTime: 0,
       elapsedSec: '0.0',
@@ -778,6 +781,14 @@
     } else {
       sound.playGentleError();
       gm.mistakes += 1;
+      gm.schulteWrongIdx = idx;
+      render();
+      setTimeout(() => {
+        if (state.gameModal && state.gameModal.schulteWrongIdx === idx) {
+          state.gameModal.schulteWrongIdx = -1;
+          render();
+        }
+      }, 300);
     }
   }
 
@@ -1645,7 +1656,9 @@
               <div>
                 <div class="brand-title-row">
                   <h1 class="brand-title">静林专注</h1>
-                  <span class="brand-badge">儿童专注力科学培养站 · 4-9岁低多巴胺护眼体系</span>
+                  <span class="brand-badge">
+                    ${isYoung ? '4-6岁幼儿启蒙 · 暖绿蒙氏护眼体系' : '7-9岁小学进阶 · 晴空青蓝专注体系'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -1718,8 +1731,12 @@
         <div class="hero-header">
           <div class="hero-title-group">
             <div class="hero-sun-badge">${ICONS.sun}</div>
-            <h2 class="hero-title">今日智能推荐 · 3项不重样微训练</h2>
-            <span class="hero-sub-pill">约 10~12 分钟 · 护眼防疲劳</span>
+            <h2 class="hero-title">
+              ${state.ageGroup === '4-6' ? '今日智能推荐 · 3项趣味启蒙微训练' : '今日智能推荐 · 3项小学进阶微训练'}
+            </h2>
+            <span class="hero-sub-pill">
+              ${state.ageGroup === '4-6' ? '约 10 分钟 · 护眼低刺激' : '约 12~15 分钟 · 提升审题与抗干扰'}
+            </span>
           </div>
 
           <div class="progress-pill-box">
@@ -2072,6 +2089,38 @@
       if (list.length) bestByGame[g.id] = { best: Math.max(...list.map((x) => x.score)), count: list.length };
     });
 
+    // 7-Day Focus Leaf Calendar
+    const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
+    const last7Days = [];
+    for (let offset = 6; offset >= 0; offset--) {
+      const d = new Date();
+      d.setDate(d.getDate() - offset);
+      const dStr = d.toDateString();
+      const count =
+        state.gameLogs.filter((g) => new Date(g.createdAt).toDateString() === dStr).length +
+        state.pomodoroLogs.filter((p) => new Date(p.completedAt).toDateString() === dStr).length;
+      last7Days.push({
+        label: offset === 0 ? '今天' : `周${weekNames[d.getDay()]}`,
+        dayNum: `${d.getMonth() + 1}/${d.getDate()}`,
+        count,
+        isToday: offset === 0,
+        leaf: count >= 3 ? '🌳' : count === 2 ? '🌿' : count === 1 ? '🌱' : '·'
+      });
+    }
+
+    // 4-Dimension Live Capability Snapshot from Actual Logs
+    const dimDefs = [
+      { key: 'visual', name: '视觉搜索与防粗心', color: '#4f7d63' },
+      { key: 'inhibition', name: '抑制控制与大脑刹车', color: '#d98b52' },
+      { key: 'memory', name: '视听工作记忆', color: '#4d7ba3' },
+      { key: 'sustained', name: '持续注意与追踪', color: '#736596' }
+    ].map((dim) => {
+      const list = state.gameLogs.filter((l) => l.category === dim.key);
+      const avg = list.length ? Math.round(list.reduce((s, x) => s + x.score, 0) / list.length) : 0;
+      const best = list.length ? Math.max(...list.map((x) => x.score)) : 0;
+      return { ...dim, count: list.length, avg, best };
+    });
+
     return `
       <div class="grid-4 mb-4">
         <div class="montessori-tile stat-card">
@@ -2092,10 +2141,71 @@
         </div>
       </div>
 
+      <!-- 7-Day Focus Leaf Calendar + 4-Dimension Live Snapshot -->
+      <div class="grid-2 mb-4">
+        <div class="montessori-tile panel">
+          <div class="flex-between mb-3">
+            <h3 style="font-size:1.05rem;font-weight:700;">🌿 近 7 日静心成长叶历</h3>
+            <span style="font-size:0.75rem;color:var(--ink-subtle);">🌱1次 · 🌿2次 · 🌳3次+</span>
+          </div>
+          <div class="leaf-calendar">
+            ${last7Days.map((d) => `
+              <div class="leaf-day ${d.count > 0 ? 'has-activity' : ''} ${d.isToday ? 'is-today' : ''}">
+                <span style="font-size:0.72rem;font-weight:700;color:var(--ink-muted);">${d.label}</span>
+                <span style="font-size:1.35rem;line-height:1.3;">${d.leaf}</span>
+                <span style="font-size:0.68rem;color:var(--ink-subtle);">${d.count > 0 ? `${d.count}次` : d.dayNum}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="montessori-tile panel">
+          <div class="flex-between mb-3">
+            <h3 style="font-size:1.05rem;font-weight:700;">🧭 四维认知实练快照</h3>
+            <span style="font-size:0.75rem;color:var(--ink-subtle);">按历史训练自动汇总</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            ${dimDefs.map((d) => `
+              <div class="dim-bar-row">
+                <div class="flex-between" style="font-size:0.8rem;">
+                  <strong style="color:var(--ink);">${d.name}</strong>
+                  <span style="color:var(--ink-muted);">${d.count > 0 ? `均分 ${d.avg} · 最高 ${d.best} (${d.count}次)` : '待首次练习'}</span>
+                </div>
+                <div class="dim-bar-track">
+                  <div class="dim-bar-fill" style="width:${d.avg}%;background:${d.color};"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
       <div class="grid-2 mb-4">
         <div class="montessori-tile panel">
           <h3 style="font-size:1.05rem;font-weight:700;margin-bottom:12px;">📈 最近认知训练表现稳定趋势</h3>
           ${renderTrendSVG(recent)}
+          ${state.gameLogs.length > 0 ? `
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;">
+              ${state.gameLogs.slice(0, 4).map((log) => {
+                const gInfo = GAMES_CATALOG.find((x) => x.id === log.gameId) || { icon: '✨' };
+                return `
+                  <div class="log-feed-item">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <span style="font-size:1.1rem;">${gInfo.icon}</span>
+                      <div>
+                        <strong>${esc(log.gameTitle)}</strong>
+                        <span style="font-size:0.72rem;color:var(--ink-subtle);margin-left:6px;">${log.ageGroup}岁</span>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <span style="color:var(--primary);font-weight:700;">${log.score}分</span>
+                      <span style="color:var(--ink-subtle);font-size:0.74rem;">准确${log.accuracy}%</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
         </div>
         <div class="montessori-tile panel">
           <h3 style="font-size:1.05rem;font-weight:700;margin-bottom:12px;">🏆 八大实证训练历史最高纪录</h3>
@@ -2199,20 +2309,55 @@
     } else if (gm.phase === 'playing') {
       if (g.id === 'schulte') {
         const cols = Math.sqrt(gm.gridItems.length);
+        const totalItems = gm.expectedSequence.length;
+        const doneItems = gm.nextExpectedIdx;
+        const progPct = Math.round((doneItems / Math.max(1, totalItems)) * 100);
+        let paceText = '节奏平稳';
+        if (gm.tapTimestamps.length >= 3) {
+          const lastGap = (gm.tapTimestamps[gm.tapTimestamps.length - 1] - gm.tapTimestamps[gm.tapTimestamps.length - 2]) / 1000;
+          if (lastGap > 3.2) paceText = '放慢呼吸';
+        }
         bodyHtml = `
-          <div class="soft-box flex-between mb-4" style="background:var(--surface-lowest);padding:12px 16px;">
-            <span style="font-size:0.9rem;">
-              当前寻找目标：<strong style="font-size:1.2rem;color:var(--primary);margin-left:4px;">${gm.expectedSequence[gm.nextExpectedIdx]}</strong>
-              ${gm.schulteVariant === 'oddEven' ? `<span style="font-size:0.78rem;color:var(--tertiary-container);margin-left:6px;">(先奇数后偶数)</span>` : ''}
-            </span>
-            <span id="game-timer-val" style="font-family:monospace;font-weight:700;color:var(--secondary);">${gm.elapsedSec}s</span>
+          <div class="schulte-hud">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:0.82rem;color:var(--ink-muted);font-weight:600;">当前寻找</span>
+              <span class="schulte-target-badge">${gm.expectedSequence[gm.nextExpectedIdx]}</span>
+              ${gm.schulteVariant === 'oddEven' ? `<span style="font-size:0.72rem;color:var(--tertiary);font-weight:700;">先奇后偶</span>` : ''}
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <div class="flex-between" style="font-size:0.76rem;color:var(--ink-muted);">
+                <span>完成进度</span>
+                <strong style="color:var(--primary);">${doneItems} / ${totalItems}</strong>
+              </div>
+              <div class="progress-track" style="width:100%;height:9px;">
+                <div class="progress-fill" style="width:${progPct}%;"></div>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span id="game-timer-val" style="font-family:monospace;font-size:1.05rem;font-weight:700;color:var(--secondary);">${gm.elapsedSec}s</span>
+              <span class="cat-badge cat-visual" style="font-size:0.7rem;">${paceText}</span>
+            </div>
           </div>
-          <div class="schulte-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));">
-            ${gm.gridItems.map((item, idx) => `
-              <button class="schulte-cell ${item.done ? 'done' : ''}" style="font-size:${isYoung ? '1.35rem' : '1.15rem'};" data-action="gm-schulte-tap" data-val="${idx}">
-                ${item.label}
-              </button>
-            `).join('')}
+
+          <div class="schulte-stage-wrap">
+            ${gm.schulteCenterDot ? `<div class="schulte-center-dot" title="中心余光锚点"></div>` : ''}
+            <div class="schulte-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));">
+              ${gm.gridItems.map((item, idx) => `
+                <button class="schulte-cell ${item.done ? 'done' : ''} ${gm.schulteWrongIdx === idx ? 'wrong-shake' : ''}" style="font-size:${isYoung ? '1.35rem' : (cols >= 5 ? '1.05rem' : '1.25rem')};" data-action="gm-schulte-tap" data-val="${idx}">
+                  ${item.done ? `<span class="schulte-cell-check">✓</span>` : ''}
+                  <span>${item.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="flex-between mt-4" style="padding-top:12px;border-top:1px solid var(--outline-soft);">
+            <span style="font-size:0.78rem;color:var(--ink-muted);">
+              💡 ${gm.schulteCenterDot ? '视线轻放在中心圆点，用余光扫视周围数字，不要着急哦' : '保持目光平稳移动，按顺序依次点亮每一个小方块'}
+            </span>
+            <button class="option-chip" data-action="gm-start">↻ 重新开始</button>
           </div>
         `;
       } else if (g.id === 'cancellation') {
@@ -2396,9 +2541,10 @@
       `;
     }
 
+    const isSchultePlaying = g.id === 'schulte' && gm.phase === 'playing';
     return `
-      <div class="modal-backdrop">
-        <div class="modal-card">
+      <div class="modal-backdrop" style="${gm.fullscreen ? 'padding:0;' : ''}">
+        <div class="modal-card ${isSchultePlaying ? 'modal-card-immersive' : ''} ${gm.fullscreen ? 'fullscreen-mode' : ''}">
           <div class="modal-header">
             <div style="display:flex;align-items:center;gap:12px;">
               <span style="font-size:2rem;">${g.icon}</span>
@@ -2409,7 +2555,17 @@
                 </p>
               </div>
             </div>
-            <button class="tactile-btn tactile-btn-soft" style="min-height:36px;padding:6px 14px;font-size:0.8rem;" data-action="gm-close">返回训练营</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${isSchultePlaying ? `
+                <button class="option-chip ${gm.schulteCenterDot ? 'active-green' : ''}" data-action="gm-toggle-dot" title="开启或关闭中心余光锚点">
+                  👁️ 余光锚点: ${gm.schulteCenterDot ? '开' : '关'}
+                </button>
+                <button class="option-chip" data-action="gm-toggle-fs" title="沉浸全屏模式">
+                  ${gm.fullscreen ? '⤓ 退出全屏' : '⛶ 沉浸全屏'}
+                </button>
+              ` : ''}
+              <button class="tactile-btn tactile-btn-soft" style="min-height:36px;padding:6px 14px;font-size:0.8rem;" data-action="gm-close">← 返回训练营</button>
+            </div>
           </div>
           ${bodyHtml}
         </div>
@@ -2509,6 +2665,7 @@
   function render() {
     const root = document.getElementById('app');
     if (!root) return;
+    document.body.dataset.ageTheme = state.ageGroup;
 
     const showEyeBanner = state.onlineUsageSec >= 15 * 60 && !state.eyeRestDismissed;
     let mainHtml = '';
@@ -2590,6 +2747,20 @@
         break;
       case 'gm-schulte-var':
         if (state.gameModal) { state.gameModal.schulteVariant = val; render(); }
+        break;
+      case 'gm-toggle-dot':
+        if (state.gameModal) {
+          sound.playTap();
+          state.gameModal.schulteCenterDot = !state.gameModal.schulteCenterDot;
+          render();
+        }
+        break;
+      case 'gm-toggle-fs':
+        if (state.gameModal) {
+          sound.playTap();
+          state.gameModal.fullscreen = !state.gameModal.fullscreen;
+          render();
+        }
         break;
       case 'gm-audio-mode':
         if (state.gameModal) { state.gameModal.audioMode = val; render(); }
